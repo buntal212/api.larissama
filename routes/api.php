@@ -10,10 +10,12 @@ use App\Http\Controllers\Api\V1\MenuController;
 use App\Http\Controllers\Api\V1\PembelianController;
 use App\Http\Controllers\Api\V1\PenjualanController;
 use App\Http\Controllers\Api\V1\RegistrationController;
+use App\Http\Controllers\Api\V1\S2SCatalogController;
 use App\Http\Controllers\Api\V1\SubscriptionBillingController;
 use App\Http\Controllers\Api\V1\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureS2SAuthentication;
 use App\Http\Middleware\EnsureValidJsonApiBody;
 use Illuminate\Support\Facades\Route;
 
@@ -25,6 +27,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::post('auth/register', [RegistrationController::class, 'store'])
         ->middleware([EnsureValidJsonApiBody::class, 'throttle:register'])
         ->name('auth.register');
+
+    Route::get('s2s/catalog/search', [S2SCatalogController::class, 'search'])
+        ->middleware(EnsureS2SAuthentication::class)
+        ->name('s2s.catalog.search');
 
     Route::middleware(['auth:sanctum', EnsureActiveAccount::class, EnsureValidJsonApiBody::class])->group(function (): void {
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
