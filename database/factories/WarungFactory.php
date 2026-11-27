@@ -28,6 +28,10 @@ class WarungFactory extends Factory
             'tanggal_berakhir' => null,
             'aktif' => true,
             'pendaftaran_disetujui' => true,
+            'publikasi_temuka' => false,
+            'temuka_policy_version' => null,
+            'persetujuan_temuka_pada' => null,
+            'pencabutan_temuka_pada' => null,
         ];
     }
 }

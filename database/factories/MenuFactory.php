@@ -33,6 +33,7 @@ class MenuFactory extends Factory
             'gambar' => null,
             'deskripsi' => null,
             'aktif' => true,
+            'tersedia' => true,
         ];
     }
 }

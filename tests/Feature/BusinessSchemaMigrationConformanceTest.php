@@ -40,11 +40,16 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
         $this->assertColumn('warungs', 'tanggal_mulai', 'date', null, null, null, true);
         $this->assertColumn('warungs', 'tanggal_berakhir', 'date', null, null, null, true);
         $this->assertColumn('warungs', 'pendaftaran_disetujui', 'tinyint', null, 3, 0, false);
+        $this->assertColumn('warungs', 'publikasi_temuka', 'tinyint', null, 3, 0, false);
+        $this->assertColumn('warungs', 'temuka_policy_version', 'varchar', 20, null, null, true);
+        $this->assertColumn('warungs', 'persetujuan_temuka_pada', 'timestamp', null, null, null, true, 0);
+        $this->assertColumn('warungs', 'pencabutan_temuka_pada', 'timestamp', null, null, null, true, 0);
         $this->assertColumn('users', 'username', 'varchar', 100, null, null, false);
         $this->assertColumn('users', 'email', 'varchar', 150, null, null, true);
         $this->assertColumn('users', 'warung_id', 'bigint', null, 20, 0, true);
         $this->assertColumn('menus', 'harga', 'decimal', null, 15, 2, false);
         $this->assertColumn('menus', 'harga_modal', 'decimal', null, 15, 2, true);
+        $this->assertColumn('menus', 'tersedia', 'tinyint', null, 3, 0, false);
         $this->assertColumn('penjualans', 'tanggal', 'datetime', null, null, null, false, 0);
         $this->assertColumn('penjualans', 'total', 'decimal', null, 15, 2, false);
         $this->assertColumn('penjualans', 'idempotency_key', 'varchar', 255, null, null, true);
@@ -93,6 +98,10 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
                 'updated_at' => 'timestamp|YES|<NULL>|<NONE>|0',
                 'timezone' => 'varchar(64)|YES|<NULL>|<NONE>|<NULL>',
                 'pendaftaran_disetujui' => 'tinyint(1)|NO|1|<NONE>|<NULL>',
+                'publikasi_temuka' => 'tinyint(1)|NO|0|<NONE>|<NULL>',
+                'temuka_policy_version' => 'varchar(20)|YES|<NULL>|<NONE>|<NULL>',
+                'persetujuan_temuka_pada' => 'timestamp|YES|<NULL>|<NONE>|0',
+                'pencabutan_temuka_pada' => 'timestamp|YES|<NULL>|<NONE>|0',
             ],
             'users' => [
                 'id' => 'bigint unsigned|NO|<NULL>|auto_increment|<NULL>',
@@ -128,6 +137,7 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
                 'gambar' => 'varchar(255)|YES|<NULL>|<NONE>|<NULL>',
                 'deskripsi' => 'text|YES|<NULL>|<NONE>|<NULL>',
                 'aktif' => 'tinyint(1)|NO|1|<NONE>|<NULL>',
+                'tersedia' => 'tinyint(1)|NO|1|<NONE>|<NULL>',
                 'created_at' => 'timestamp|YES|<NULL>|<NONE>|0',
                 'updated_at' => 'timestamp|YES|<NULL>|<NONE>|0',
             ],
@@ -268,6 +278,7 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
     {
         $indexes = [
             ['warungs', 'warungs_kode_unique', ['kode']],
+            ['warungs', 'warungs_temuka_eligibility_idx', ['publikasi_temuka', 'pencabutan_temuka_pada', 'aktif']],
             ['users', 'users_email_unique', ['email']],
             ['users', 'users_username_unique', ['username']],
             ['users', 'users_warung_id_id_unique', ['warung_id', 'id']],
@@ -277,6 +288,7 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
             ['menus', 'menus_warung_id_id_unique', ['warung_id', 'id']],
             ['menus', 'menus_warung_kode_unique', ['warung_id', 'kode']],
             ['menus', 'menus_warung_aktif_nama_idx', ['warung_id', 'aktif', 'nama', 'id']],
+            ['menus', 'menus_warung_aktif_tersedia_idx', ['warung_id', 'aktif', 'tersedia']],
             ['menus', 'menus_warung_kategori_aktif_idx', ['warung_id', 'kategori_menu_id', 'aktif']],
             ['penjualans', 'penjualans_warung_id_id_unique', ['warung_id', 'id']],
             ['penjualans', 'penjualans_warung_nomor_unique', ['warung_id', 'no_transaksi']],

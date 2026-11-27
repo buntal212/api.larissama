@@ -21,6 +21,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'tanggal_berakhir',
     'aktif',
     'pendaftaran_disetujui',
+    'publikasi_temuka',
+    'temuka_policy_version',
+    'persetujuan_temuka_pada',
+    'pencabutan_temuka_pada',
 ])]
 class Warung extends Model
 {
@@ -50,6 +54,11 @@ class Warung extends Model
     public function customerSync(): HasOne
     {
         return $this->hasOne(WarungCustomerSync::class);
+    }
+
+    public function temukaAgreements(): HasMany
+    {
+        return $this->hasMany(WarungTemukaAgreement::class);
     }
 
     public function allowsAccessAt(CarbonImmutable $instantUtc): bool
@@ -145,6 +154,9 @@ class Warung extends Model
             'tanggal_berakhir' => 'date',
             'aktif' => 'boolean',
             'pendaftaran_disetujui' => 'boolean',
+            'publikasi_temuka' => 'boolean',
+            'persetujuan_temuka_pada' => 'datetime',
+            'pencabutan_temuka_pada' => 'datetime',
         ];
     }
 }

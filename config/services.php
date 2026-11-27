@@ -40,4 +40,8 @@ return [
         'token' => env('UDEV_CUSTOMERS_TOKEN'),
     ],
 
+    's2s' => [
+        'catalog_token' => env('LARISSAMA_S2S_TOKEN'),
+    ],
+
 ];
