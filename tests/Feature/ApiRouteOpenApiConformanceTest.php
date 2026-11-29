@@ -110,8 +110,8 @@ class ApiRouteOpenApiConformanceTest extends TestCase
             }
         }
 
-        $this->assertCount(62, $contractOperations, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, and report operations.');
-        $this->assertCount(46, $contractPaths, 'The contract includes UDEV referral/billing, trial activation, UDEV sync, owner logo, and report paths.');
+        $this->assertCount(65, $contractOperations, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, report, and temuka agreement operations.');
+        $this->assertCount(48, $contractPaths, 'The contract includes UDEV referral/billing, trial activation, UDEV sync, owner logo, report, and temuka agreement paths.');
 
         $runtimeOperations = [];
         foreach (Route::getRoutes() as $route) {

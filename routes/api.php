@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\V1\S2SCatalogController;
 use App\Http\Controllers\Api\V1\SubscriptionBillingController;
 use App\Http\Controllers\Api\V1\SubscriptionPlanController;
 use App\Http\Controllers\Api\V1\UserController;
+use App\Http\Controllers\Api\V1\WarungTemukaAgreementController;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureS2SAuthentication;
 use App\Http\Middleware\EnsureValidJsonApiBody;
@@ -54,6 +55,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::patch('warung', [CurrentWarungController::class, 'update'])->name('warung.update');
         Route::post('warung/logo', [CurrentWarungController::class, 'storeLogo'])->name('warung.logo.store');
         Route::delete('warung/logo', [CurrentWarungController::class, 'deleteLogo'])->name('warung.logo.delete');
+        Route::get('warung/persetujuan-temuka', [WarungTemukaAgreementController::class, 'show'])->name('warung.persetujuan-temuka.show');
+        Route::post('warung/persetujuan-temuka', [WarungTemukaAgreementController::class, 'store'])->name('warung.persetujuan-temuka.store');
+        Route::post('warung/persetujuan-temuka/cabut', [WarungTemukaAgreementController::class, 'revoke'])->name('warung.persetujuan-temuka.revoke');
 
         Route::get('subscription-plans', [SubscriptionPlanController::class, 'index'])
             ->middleware('throttle:udev-subscription-plans')

@@ -1530,6 +1530,99 @@ paths:
           $ref: '#/components/responses/Error404'
         '500':
           $ref: '#/components/responses/Error500'
+  /warung/persetujuan-temuka:
+    get:
+      operationId: getWarungTemukaAgreement
+      tags:
+        - Akses
+      summary: Status persetujuan dan versi kebijakan publikasi Temuka
+      description: Membaca status persetujuan publikasi data warung ke Temuka, versi kebijakan aktif backend, serta tanggal persetujuan atau pencabutan.
+      x-contract-status: READY_FOR_FRONTEND
+      x-deferred-verification: Verifikasi integrasi persetujuan Temuka.
+      x-implementation-status: DONE
+      x-candidate-roles:
+        - owner
+        - manager
+        - kasir
+      x-blocked-by: []
+      responses:
+        '200':
+          description: Status persetujuan publikasi Temuka saat ini.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarungTemukaAgreementResponse'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+    post:
+      operationId: grantWarungTemukaAgreement
+      tags:
+        - Akses
+      summary: Berikan persetujuan publikasi data warung ke Temuka
+      description: Tindakan eksplisit pemilik warung untuk menyetujui publikasi katalog warung ke Temuka sesuai versi kebijakan aktif backend. Bersifat atomik dan idempotent.
+      x-contract-status: READY_FOR_FRONTEND
+      x-deferred-verification: Verifikasi integrasi persetujuan Temuka.
+      x-implementation-status: DONE
+      x-candidate-roles:
+        - owner
+      x-blocked-by: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WarungTemukaAgreementGrant'
+      responses:
+        '200':
+          description: Persetujuan berhasil diberikan atau sudah aktif sebelumnya.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarungTemukaAgreementActionResult'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /warung/persetujuan-temuka/cabut:
+    post:
+      operationId: revokeWarungTemukaAgreement
+      tags:
+        - Akses
+      summary: Cabut persetujuan publikasi data warung ke Temuka
+      description: Tindakan pemilik warung untuk mencabut persetujuan publikasi Temuka. Bersifat atomik dan idempotent.
+      x-contract-status: READY_FOR_FRONTEND
+      x-deferred-verification: Verifikasi pencabutan Temuka.
+      x-implementation-status: DONE
+      x-candidate-roles:
+        - owner
+      x-blocked-by: []
+      responses:
+        '200':
+          description: Persetujuan berhasil dicabut atau status sudah dicabut/belum pernah disetujui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WarungTemukaAgreementActionResult'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
   /users:
     get:
       operationId: listUsers
@@ -6661,3 +6754,65 @@ components:
               type: string
         attributes:
           type: 'null'
+    WarungTemukaAgreementResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          $ref: '#/components/schemas/WarungTemukaAgreement'
+    WarungTemukaAgreementActionResult:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - message
+        - data
+      properties:
+        status:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/WarungTemukaAgreement'
+    WarungTemukaAgreementGrant:
+      type: object
+      additionalProperties: false
+      required:
+        - setuju
+      properties:
+        setuju:
+          type: boolean
+    WarungTemukaAgreement:
+      type: object
+      additionalProperties: false
+      required:
+        - policy_version
+        - publikasi_temuka
+        - temuka_policy_version
+        - persetujuan_temuka_pada
+        - pencabutan_temuka_pada
+        - status
+        - can_manage
+      properties:
+        policy_version:
+          type: string
+        publikasi_temuka:
+          type: boolean
+        temuka_policy_version:
+          type:
+            - string
+            - 'null'
+        persetujuan_temuka_pada:
+          type:
+            - string
+            - 'null'
+        pencabutan_temuka_pada:
+          type:
+            - string
+            - 'null'
+        status:
+          type: string
+        can_manage:
+          type: boolean

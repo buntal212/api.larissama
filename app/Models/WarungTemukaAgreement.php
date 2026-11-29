@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use BadMethodCallException;
 use Database\Factories\WarungTemukaAgreementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,6 +31,20 @@ class WarungTemukaAgreement extends Model
      */
     public const UPDATED_AT = null;
 
+    /**
+     * Boot model events to prevent updating or deleting.
+     */
+    protected static function booted(): void
+    {
+        static::updating(function (): void {
+            throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be updated.');
+        });
+
+        static::deleting(function (): void {
+            throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be deleted.');
+        });
+    }
+
     public function warung(): BelongsTo
     {
         return $this->belongsTo(Warung::class);
@@ -48,7 +64,7 @@ class WarungTemukaAgreement extends Model
      */
     public function update(array $attributes = [], array $options = []): bool
     {
-        throw new \BadMethodCallException('WarungTemukaAgreement is append-only and cannot be updated.');
+        throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be updated.');
     }
 
     /**
@@ -57,7 +73,23 @@ class WarungTemukaAgreement extends Model
      */
     public function delete(): ?bool
     {
-        throw new \BadMethodCallException('WarungTemukaAgreement is append-only and cannot be deleted.');
+        throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be deleted.');
+    }
+
+    /**
+     * Prevent $model->save() from executing update queries on existing records.
+     */
+    protected function performUpdate(Builder $query): bool
+    {
+        throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be updated.');
+    }
+
+    /**
+     * Prevent internal model deletion logic.
+     */
+    protected function performDeleteOnModel(): void
+    {
+        throw new BadMethodCallException('WarungTemukaAgreement is append-only and cannot be deleted.');
     }
 
     /**

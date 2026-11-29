@@ -38,6 +38,11 @@ class WarungPolicy
         return $actor->role === 'owner' && $actor->warung_id !== null;
     }
 
+    public function manageTemukaAgreement(User $actor): bool
+    {
+        return $actor->role === 'owner' && $actor->warung_id !== null;
+    }
+
     private function isSuperadmin(User $actor): bool
     {
         return $actor->role === 'superadmin' && $actor->warung_id === null;
