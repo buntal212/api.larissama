@@ -33,6 +33,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         ->middleware(EnsureS2SAuthentication::class)
         ->name('s2s.catalog.search');
 
+    Route::get('s2s/catalog/discovery', [S2SCatalogController::class, 'discovery'])
+        ->middleware(EnsureS2SAuthentication::class)
+        ->name('s2s.catalog.discovery');
+
     Route::middleware(['auth:sanctum', EnsureActiveAccount::class, EnsureValidJsonApiBody::class])->group(function (): void {
         Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
