@@ -3788,6 +3788,8 @@ paths:
                     source:
                       code: larissama
                     attributes: null
+                    published_at: '2026-11-20T10:00:00Z'
+                    updated_at: '2026-11-20T10:00:00Z'
         '401':
           $ref: '#/components/responses/Error401'
         '422':
@@ -3812,6 +3814,116 @@ paths:
             minimum: 1
             maximum: 50
             default: 20
+        - name: X-Correlation-ID
+          in: header
+          required: false
+          description: ID korelasi request yang diteruskan kembali ke response.
+          schema:
+            type: string
+  /s2s/catalog/discovery:
+    get:
+      operationId: discoverS2SCatalog
+      tags:
+        - Katalog
+      summary: Discovery katalog S2S untuk UIH dan Temuka
+      description: Endpoint discovery katalog service-to-service (S2S) antar-layanan (UIH-Temuka). Menggunakan autentikasi Bearer token khusus S2S. Mengembalikan kelompok penawaran pilihan (featured) dan penawaran terbaru (latest) dari warung yang memenuhi seluruh kriteria kelayakan publikasi Temuka dalam format kanonis.
+      x-contract-status: READY_FOR_FRONTEND
+      x-deferred-verification: S2S service integration conformance with UIH.
+      x-implementation-status: DONE
+      x-candidate-roles: []
+      x-blocked-by: []
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Katalog discovery kanonis terbagi atas kelompok featured dan latest.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S2SCatalogDiscoveryResponse'
+              example:
+                data:
+                  featured:
+                    - id: larissama-1
+                      code: NGS-01
+                      name: Nasi Goreng Spesial
+                      category: Makanan Utama
+                      summary: Nasi goreng lezat dengan bumbu rempah pilihan
+                      price:
+                        amount: 25000
+                        currency: IDR
+                      image: https://api.larissama.com/storage/menus/1/nasi-goreng.jpg
+                      availability: available
+                      provider:
+                        id: '1'
+                        code: WRG-00001
+                        name: Warung Berkah Jaya
+                        image: https://api.larissama.com/storage/warung-logos/1/logo.png
+                        contact:
+                          phone: '081234567890'
+                          whatsapp: null
+                        location:
+                          address: Jl. Malioboro No. 10, Yogyakarta
+                          latitude: null
+                          longitude: null
+                      source:
+                        code: larissama
+                      attributes: null
+                      published_at: '2026-11-20T10:00:00Z'
+                      updated_at: '2026-11-20T10:00:00Z'
+                  latest:
+                    - id: larissama-2
+                      code: AYG-02
+                      name: Ayam Goreng Kremes
+                      category: Makanan Utama
+                      summary: Ayam goreng renyah dengan taburan kremes gurih
+                      price:
+                        amount: 30000
+                        currency: IDR
+                      image: https://api.larissama.com/storage/menus/2/ayam-goreng.jpg
+                      availability: available
+                      provider:
+                        id: '1'
+                        code: WRG-00001
+                        name: Warung Berkah Jaya
+                        image: https://api.larissama.com/storage/warung-logos/1/logo.png
+                        contact:
+                          phone: '081234567890'
+                          whatsapp: null
+                        location:
+                          address: Jl. Malioboro No. 10, Yogyakarta
+                          latitude: null
+                          longitude: null
+                      source:
+                        code: larissama
+                      attributes: null
+                      published_at: '2026-11-20T11:00:00Z'
+                      updated_at: '2026-11-20T11:00:00Z'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '500':
+          $ref: '#/components/responses/Error500'
+      parameters:
+        - name: featured_limit
+          in: query
+          required: false
+          description: Batas jumlah item pada kelompok featured (1-20, default 10).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
+        - name: latest_limit
+          in: query
+          required: false
+          description: Batas jumlah item pada kelompok latest (1-20, default 10).
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 10
         - name: X-Correlation-ID
           in: header
           required: false
@@ -6800,6 +6912,27 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/S2SCatalogItem'
+    S2SCatalogDiscoveryResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - featured
+            - latest
+          properties:
+            featured:
+              type: array
+              items:
+                $ref: '#/components/schemas/S2SCatalogItem'
+            latest:
+              type: array
+              items:
+                $ref: '#/components/schemas/S2SCatalogItem'
     S2SCatalogItem:
       type: object
       additionalProperties: false
@@ -6815,6 +6948,8 @@ components:
         - provider
         - source
         - attributes
+        - published_at
+        - updated_at
       properties:
         id:
           type: string
@@ -6916,6 +7051,18 @@ components:
               type: string
         attributes:
           type: 'null'
+        published_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Timestamp ISO 8601 waktu pembuatan atau publikasi menu.
+        updated_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+          description: Timestamp ISO 8601 waktu pembaruan menu terakhir.
     WarungTemukaAgreementResponse:
       type: object
       additionalProperties: false

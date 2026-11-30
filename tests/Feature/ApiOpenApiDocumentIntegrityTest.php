@@ -41,7 +41,7 @@ class ApiOpenApiDocumentIntegrityTest extends TestCase
 
         $duplicates = array_filter($operationIds, static fn (array $locations): bool => count($locations) > 1);
         $this->assertSame([], $duplicates, 'OpenAPI operationId values must be unique across the document.');
-        $this->assertSame(67, $operationCount, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, report, menu image, and temuka agreement operations.');
+        $this->assertSame(68, $operationCount, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, report, menu image, and temuka agreement operations.');
         $this->assertArrayHasKey('uploadMenuGambar', $operationIds);
         $this->assertArrayHasKey('deleteMenuGambar', $operationIds);
         $this->assertArrayHasKey('getWarungTemukaAgreement', $operationIds);
