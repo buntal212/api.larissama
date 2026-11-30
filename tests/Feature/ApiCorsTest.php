@@ -38,6 +38,32 @@ class ApiCorsTest extends TestCase
         $this->assertStringContainsString('content-type', strtolower((string) $response->headers->get('Access-Control-Allow-Headers')));
     }
 
+    public function test_additional_configured_origin_can_preflight_and_access_api(): void
+    {
+        config(['cors.allowed_origins' => array_merge(
+            config('cors.allowed_origins', []),
+            ['http://192.168.44.200:9201']
+        )]);
+
+        $preflight = $this->withHeaders([
+            'Origin' => 'http://192.168.44.200:9201',
+            'Access-Control-Request-Method' => 'GET',
+            'Access-Control-Request-Headers' => 'authorization,content-type,accept',
+        ])->options('/api/v1/warung');
+
+        $preflight->assertNoContent();
+        $preflight->assertHeader('Access-Control-Allow-Origin', 'http://192.168.44.200:9201');
+        $this->assertStringContainsString('GET', (string) $preflight->headers->get('Access-Control-Allow-Methods'));
+
+        $apiResponse = $this->withHeaders([
+            'Origin' => 'http://192.168.44.200:9201',
+            'Accept' => 'application/json',
+        ])->getJson('/api/v1/warung');
+
+        $apiResponse->assertUnauthorized();
+        $apiResponse->assertHeader('Access-Control-Allow-Origin', 'http://192.168.44.200:9201');
+    }
+
     public function test_unconfigured_browser_origin_is_not_reflected_by_cors(): void
     {
         $response = $this->withHeader('Origin', 'https://untrusted.example')

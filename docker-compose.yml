@@ -28,6 +28,7 @@ services:
       COMPOSER_HOME: /tmp/composer
       UDEV_BASE_URL: ${UDEV_BASE_URL:-}
       UDEV_CUSTOMERS_TOKEN: ${UDEV_CUSTOMERS_TOKEN:-}
+      LARISSAMA_S2S_TOKEN: ${LARISSAMA_S2S_TOKEN:-}
     command:
       - sh
       - -lc
@@ -70,6 +71,7 @@ services:
       CACHE_STORE: database
       UDEV_BASE_URL: ${UDEV_BASE_URL:-}
       UDEV_CUSTOMERS_TOKEN: ${UDEV_CUSTOMERS_TOKEN:-}
+      LARISSAMA_S2S_TOKEN: ${LARISSAMA_S2S_TOKEN:-}
     command:
       [
         'sh',
@@ -104,6 +106,7 @@ services:
       CACHE_STORE: database
       UDEV_BASE_URL: ${UDEV_BASE_URL:-}
       UDEV_CUSTOMERS_TOKEN: ${UDEV_CUSTOMERS_TOKEN:-}
+      LARISSAMA_S2S_TOKEN: ${LARISSAMA_S2S_TOKEN:-}
     command:
       [
         'sh',
