@@ -36,6 +36,8 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
             $this->assertSame(['id'], $this->indexColumns($table, 'PRIMARY'));
         }
 
+        $this->assertColumn('warungs', 'latitude', 'decimal', null, 10, 7, true);
+        $this->assertColumn('warungs', 'longitude', 'decimal', null, 10, 7, true);
         $this->assertColumn('warungs', 'timezone', 'varchar', 64, null, null, true);
         $this->assertColumn('warungs', 'tanggal_mulai', 'date', null, null, null, true);
         $this->assertColumn('warungs', 'tanggal_berakhir', 'date', null, null, null, true);
@@ -89,6 +91,8 @@ class BusinessSchemaMigrationConformanceTest extends TestCase
                 'kode' => 'varchar(30)|NO|<NULL>|<NONE>|<NULL>',
                 'nama' => 'varchar(150)|NO|<NULL>|<NONE>|<NULL>',
                 'alamat' => 'text|YES|<NULL>|<NONE>|<NULL>',
+                'latitude' => 'decimal(10,7)|YES|<NULL>|<NONE>|<NULL>',
+                'longitude' => 'decimal(10,7)|YES|<NULL>|<NONE>|<NULL>',
                 'telepon' => 'varchar(30)|YES|<NULL>|<NONE>|<NULL>',
                 'logo' => 'varchar(255)|YES|<NULL>|<NONE>|<NULL>',
                 'tanggal_mulai' => 'date|YES|<NULL>|<NONE>|<NULL>',

@@ -65,7 +65,7 @@ class AdminWarungManagementApiTest extends TestCase
         $this->assertOperationResponseMatchesOpenApi($detail, '/admin/warungs/{id}', 'get');
         $warungResource = $detail->json('data');
         $this->assertEqualsCanonicalizing(
-            ['id', 'kode', 'nama', 'alamat', 'telepon', 'logo', 'timezone', 'tanggal_mulai', 'tanggal_berakhir', 'aktif', 'status_langganan', 'created_at', 'updated_at'],
+            ['id', 'kode', 'nama', 'alamat', 'latitude', 'longitude', 'telepon', 'logo', 'timezone', 'tanggal_mulai', 'tanggal_berakhir', 'aktif', 'status_langganan', 'created_at', 'updated_at'],
             array_keys($warungResource),
         );
         $this->assertSame((string) $alpha->id, $warungResource['id']);

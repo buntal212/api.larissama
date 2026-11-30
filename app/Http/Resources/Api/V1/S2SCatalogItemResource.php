@@ -42,8 +42,8 @@ class S2SCatalogItemResource extends JsonResource
                 ],
                 'location' => [
                     'address' => ($warung->alamat !== null && trim($warung->alamat) !== '') ? trim($warung->alamat) : null,
-                    'latitude' => null,
-                    'longitude' => null,
+                    'latitude' => $warung->latitude !== null ? (float) $warung->latitude : null,
+                    'longitude' => $warung->longitude !== null ? (float) $warung->longitude : null,
                 ],
             ],
             'source' => [

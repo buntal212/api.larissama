@@ -28,6 +28,8 @@ class SearchS2SCatalog
                 'kode',
                 'nama',
                 'alamat',
+                'latitude',
+                'longitude',
                 'telepon',
                 'logo',
                 'timezone',

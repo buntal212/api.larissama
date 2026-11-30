@@ -110,8 +110,8 @@ class ApiRouteOpenApiConformanceTest extends TestCase
             }
         }
 
-        $this->assertCount(65, $contractOperations, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, report, and temuka agreement operations.');
-        $this->assertCount(48, $contractPaths, 'The contract includes UDEV referral/billing, trial activation, UDEV sync, owner logo, report, and temuka agreement paths.');
+        $this->assertCount(67, $contractOperations, 'The contract includes UDEV referral and billing, package catalog, legacy sync, trial activation, owner profile, logo, report, menu image, and temuka agreement operations.');
+        $this->assertCount(49, $contractPaths, 'The contract includes UDEV referral/billing, trial activation, UDEV sync, owner logo, report, menu image, and temuka agreement paths.');
 
         $runtimeOperations = [];
         foreach (Route::getRoutes() as $route) {
@@ -199,8 +199,8 @@ class ApiRouteOpenApiConformanceTest extends TestCase
             }
         }
 
-        if (count($operations) !== 22) {
-            throw new LogicException('Expected 22 OpenAPI operations with an {id} path parameter.');
+        if (count($operations) !== 24) {
+            throw new LogicException('Expected 24 OpenAPI operations with an {id} path parameter.');
         }
 
         return $operations;

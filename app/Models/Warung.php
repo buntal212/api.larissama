@@ -14,6 +14,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'kode',
     'nama',
     'alamat',
+    'latitude',
+    'longitude',
     'telepon',
     'logo',
     'timezone',
@@ -152,6 +154,8 @@ class Warung extends Model
         return [
             'tanggal_mulai' => 'date',
             'tanggal_berakhir' => 'date',
+            'latitude' => 'float',
+            'longitude' => 'float',
             'aktif' => 'boolean',
             'pendaftaran_disetujui' => 'boolean',
             'publikasi_temuka' => 'boolean',

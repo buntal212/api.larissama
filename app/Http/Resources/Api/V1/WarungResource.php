@@ -21,6 +21,8 @@ class WarungResource extends JsonResource
             'kode' => $this->kode,
             'nama' => $this->nama,
             'alamat' => $this->alamat,
+            'latitude' => $this->latitude !== null ? (float) $this->latitude : null,
+            'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'telepon' => $this->telepon,
             'logo' => $this->logoUrl(),
             'timezone' => $this->timezone,

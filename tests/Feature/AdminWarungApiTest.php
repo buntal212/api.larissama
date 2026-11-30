@@ -30,7 +30,7 @@ class AdminWarungApiTest extends TestCase
         $this->assertEqualsCanonicalizing(['data'], array_keys($body));
         $this->assertEqualsCanonicalizing(['warung', 'owner'], array_keys($body['data']));
         $this->assertEqualsCanonicalizing(
-            ['id', 'kode', 'nama', 'alamat', 'telepon', 'logo', 'timezone', 'tanggal_mulai', 'tanggal_berakhir', 'aktif', 'status_langganan', 'created_at', 'updated_at'],
+            ['id', 'kode', 'nama', 'alamat', 'latitude', 'longitude', 'telepon', 'logo', 'timezone', 'tanggal_mulai', 'tanggal_berakhir', 'aktif', 'status_langganan', 'created_at', 'updated_at'],
             array_keys($body['data']['warung']),
         );
         $this->assertEqualsCanonicalizing(

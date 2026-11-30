@@ -52,7 +52,7 @@ class MenuApiTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['data'], array_keys($created->json()));
         $this->assertEqualsCanonicalizing(
-            ['id', 'warung_id', 'kategori_menu_id', 'kode', 'nama', 'harga', 'deskripsi', 'aktif', 'created_at', 'updated_at'],
+            ['id', 'warung_id', 'kategori_menu_id', 'kode', 'nama', 'harga', 'gambar', 'deskripsi', 'aktif', 'created_at', 'updated_at'],
             array_keys($menu),
         );
         $this->assertIsString($menu['id']);
@@ -62,7 +62,7 @@ class MenuApiTest extends TestCase
         $this->assertSame('15000.00', $menu['harga']);
         $this->assertTrue($menu['aktif']);
         $this->assertArrayNotHasKey('harga_modal', $menu);
-        $this->assertArrayNotHasKey('gambar', $menu);
+        $this->assertNull($menu['gambar']);
         $this->assertDatabaseHas('menus', [
             'id' => (int) $menu['id'],
             'warung_id' => $warung->id,

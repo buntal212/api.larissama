@@ -116,6 +116,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('menus', [MenuController::class, 'store'])->name('menus.store');
         Route::get('menus/{id}', [MenuController::class, 'show'])->where('id', '[1-9][0-9]*')->name('menus.show');
         Route::patch('menus/{id}', [MenuController::class, 'update'])->where('id', '[1-9][0-9]*')->name('menus.update');
+        Route::post('menus/{id}/gambar', [MenuController::class, 'storeGambar'])->where('id', '[1-9][0-9]*')->name('menus.gambar.store');
+        Route::delete('menus/{id}/gambar', [MenuController::class, 'deleteGambar'])->where('id', '[1-9][0-9]*')->name('menus.gambar.delete');
 
         Route::get('penjualans', [PenjualanController::class, 'index'])->name('penjualans.index');
         Route::post('penjualans', [PenjualanController::class, 'store'])->name('penjualans.store');
