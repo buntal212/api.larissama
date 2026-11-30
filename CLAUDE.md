@@ -120,9 +120,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Running Tests
 
-- Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
-- Rerun a test after each change to it.
-- Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
+- Run tests ONLY using the isolated testing container via Docker:
+  `docker compose -f compose.test.yaml run --rm test-runner php artisan test`
+- Pass a file path or `--filter=testName` to test-runner, e.g.:
+  `docker compose -f compose.test.yaml run --rm test-runner php artisan test --filter=testName`
+- NEVER run tests directly against the development container (`larissama-backend-dev-local-app-1`) or against `larissama_dev` database. The test database safety guard (`TestDatabaseSafety`) will reject unapproved test environments immediately.
 
 </laravel-boost-guidelines>
 

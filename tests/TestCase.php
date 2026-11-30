@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Support\TestDatabaseSafety;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Yaml\Yaml;
@@ -11,6 +12,13 @@ abstract class TestCase extends BaseTestCase
 {
     /** @var array<string, mixed>|null */
     protected ?array $openApiDocument = null;
+
+    protected function setUpTraits()
+    {
+        TestDatabaseSafety::assertSafe();
+
+        return parent::setUpTraits();
+    }
 
     protected function assertOperationResponseMatchesOpenApi(TestResponse $response, string $path, string $method): void
     {

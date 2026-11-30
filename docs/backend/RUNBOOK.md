@@ -31,6 +31,30 @@ Token Sanctum berlaku 30 hari. Pastikan jam host tersinkronisasi UTC; database/r
 
 ## Prosedur rilis dan migration
 
+### Standar Wajib Migrasi Produksi (Zero Data Loss)
+
+Sebelum dan saat menjalankan migrasi di database produksi, ikuti 7 langkah standar berikut:
+
+1. **Backup database sebelum migrasi**: Lakukan dump konsisten menggunakan kredensial aman (file option/secret, jangan gunakan password pada argumen `-p...` langsung).
+2. **Verifikasi backup dapat dibaca**: Periksa ukuran berkas, checksum SHA-256, dan idealnya uji coba restore pada database terpisah / staging.
+3. **Pastikan koneksi menuju database produksi yang benar**: Periksa `php artisan about` dan pastikan host, port, serta nama database sesuai.
+4. **Periksa status migrasi**: Jalankan `php artisan migrate:status` untuk melihat migrasi yang sudah berjalan dan yang masih pending.
+5. **Review seluruh migrasi pending**: Pastikan seluruh migrasi pending bersifat *additive* (kolom baru memiliki default atau nullable) dan tidak mengandung operasi destruktif.
+6. **Jalankan hanya migrasi forward yang sudah dinyatakan aman**: Jalankan `php artisan migrate --force` satu kali dalam satu job deployment.
+7. **Verifikasi status migrasi dan data penting setelah selesai**: Periksa kembali `php artisan migrate:status` dan hitung row count pada tabel kritis (`users`, `warungs`, `menus`, `penjualans`).
+
+### ⛔ Larangan Mutlak di Server Produksi (Kecuali Persetujuan Eksplisit Owner)
+
+- `php artisan migrate:fresh` (DILARANG: me-drop seluruh tabel!)
+- `php artisan migrate:refresh` (DILARANG: me-rollback seluruh migrasi!)
+- `php artisan db:wipe` (DILARANG: menghapus seluruh isi database!)
+- `docker compose down -v` (DILARANG: menghapus volume persisten database!)
+- Penghapusan manual volume database Docker.
+- Menjalankan seeder yang mengubah, menimpa, atau mengganti data produksi.
+- Menjalankan test suite (`phpunit` / `php artisan test`) di server atau database produksi.
+
+### Alur Eksekusi Deployment Bertahap
+
 1. Pilih commit/tag immutable yang sudah lulus workflow `Backend CI`. Catat versi aplikasi, commit, versi PHP, dan versi MySQL.
 2. Workflow memeriksa `public/storage` sebelum menyalin release. Jika path itu merupakan file atau direktori biasa, migrasikan isinya dengan operator ke `storage/app/public` dan ganti path dengan symlink; deploy sengaja berhenti agar tidak menghapus aset yang sudah ada. Symlink valid boleh dibuat ulang oleh workflow.
 3. Tinjau migration baru dan status migration pada database target. Dilarang memakai `migrate:fresh`, `db:wipe`, atau seeding fixture untuk deployment.
