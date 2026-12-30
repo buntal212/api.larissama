@@ -263,6 +263,9 @@ jobs:
           set -Eeuo pipefail
           umask 027
 
+          # Pastikan file/direktori baru yang ditulis runner non-root selalu terbaca oleh PHP-FPM (www).
+          umask 0022
+
           DEPLOY_ROOT="$APP_DIR/.deploy"
           STAGING_ROOT="$DEPLOY_ROOT/staging"
           BACKUP_ROOT="$DEPLOY_ROOT/backups"
