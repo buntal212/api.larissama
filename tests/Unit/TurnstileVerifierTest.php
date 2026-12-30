@@ -243,4 +243,37 @@ class TurnstileVerifierTest extends TestCase
         $this->assertArrayHasKey('turnstile_token', $response->json('errors'));
         Http::assertSentCount(1);
     }
+
+    public function test_register_endpoint_rejects_missing_turnstile_token_with_d13_validation_error(): void
+    {
+        Http::fake();
+
+        $response = $this->postJson('/api/v1/auth/register', [
+            'nama' => 'Warung Baru',
+            'timezone' => 'Asia/Jakarta',
+            'data_consent' => true,
+            'data_notice_version' => '2026-10-25.v2',
+        ])->assertUnprocessable();
+
+        $this->assertSame('VALIDATION_ERROR', $response->json('code'));
+        $this->assertArrayHasKey('turnstile_token', $response->json('errors'));
+        Http::assertNothingSent();
+    }
+
+    public function test_register_endpoint_rejects_failed_turnstile_verification_with_action_check(): void
+    {
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => 'localhost',
+                'action' => 'login',
+            ], 200),
+        ]);
+
+        $verifier = new TurnstileVerifier;
+        $result = $verifier->verify('login-action-token-used-for-register', '203.0.113.10', 'register');
+
+        $this->assertFalse($result->passed);
+        $this->assertSame('action_mismatch', $result->reason);
+    }
 }

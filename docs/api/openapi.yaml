@@ -102,6 +102,7 @@ paths:
               timezone: Asia/Jakarta
               data_consent: true
               data_notice_version: 2026-10-25.v2
+              turnstile_token: contoh-turnstile-token
               owner:
                 nama: Pemilik A
                 username: pemilik_a
@@ -5073,12 +5074,19 @@ components:
           type: string
           enum: [2026-10-24.v1, 2026-10-25.v2]
           description: Versi pemberitahuan penggunaan data akun, customer, dan invoice langganan UDEV. Versi lama tetap diterima selama rollout frontend/backend.
+        turnstile_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          writeOnly: true
+          description: Token Cloudflare Turnstile dari frontend; diverifikasi ke Cloudflare Siteverify API sebelum pendaftaran diproses dan hanya berlaku satu kali.
       required:
         - nama
         - timezone
         - owner
         - data_consent
         - data_notice_version
+        - turnstile_token
       description: Pendaftaran publik warung dan owner. Backend langsung mengaktifkan trial tiga tanggal lokal inklusif dan mengantrekan customer UDEV setelah commit.
     AdminInitiateUdevCustomerSyncCreate:
       type: object

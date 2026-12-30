@@ -24,6 +24,7 @@ class RegisterWarungRequest extends FormRequest
             'telepon' => ['sometimes', 'nullable', 'string', 'min:1', 'max:30'],
             'data_consent' => ['required', 'accepted'],
             'data_notice_version' => ['required', 'string', Rule::in(['2026-10-24.v1', UdevCustomerConsentNotice::VERSION])],
+            'turnstile_token' => ['required', 'string', 'min:1', 'max:2048'],
             'owner' => ['required', 'array:nama,username,email,password'],
             'owner.nama' => ['required', 'string', 'min:1', 'max:150'],
             'owner.username' => ['required', 'string', 'min:1', 'max:100', 'lowercase', Rule::unique('users', 'username')],

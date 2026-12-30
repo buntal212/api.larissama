@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Warung;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -17,6 +18,7 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
     public function test_public_registration_starts_a_three_local_day_trial_and_owner_can_login(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-10-07T17:30:00Z'));
+        $this->fakeTurnstileSuccess('localhost', 'register');
         $payload = $this->registrationPayload();
         $this->assertOperationRequestMatchesOpenApi($payload, [], '/auth/register', 'post');
 
@@ -35,7 +37,8 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         $this->assertSame('aktif_trial', $response->json('data.status_pendaftaran'));
         $this->assertSame('aktif', $response->json('data.warung.status_langganan'));
 
-        $this->fakeTurnstileSuccess();
+        Http::swap(new HttpClientFactory);
+        $this->fakeTurnstileSuccess('localhost', 'login');
 
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $owner->username,
@@ -89,6 +92,7 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
     public function test_registration_rejects_duplicate_owner_username_without_creating_a_second_warung(): void
     {
         User::factory()->create(['username' => 'pemilik_baru']);
+        $this->fakeTurnstileSuccess('localhost', 'register');
         $payload = $this->registrationPayload();
         $this->assertOperationRequestMatchesOpenApi($payload, [], '/auth/register', 'post');
 
@@ -96,6 +100,46 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         $this->assertOperationResponseMatchesOpenApi($response, '/auth/register', 'post');
         $this->assertSame('VALIDATION_ERROR', $response->json('code'));
         $this->assertArrayHasKey('owner.username', $response->json('errors'));
+        $this->assertSame(1, Warung::query()->count());
+    }
+
+    public function test_registration_rejects_invalid_and_reused_turnstile_tokens_without_creating_warung(): void
+    {
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::sequence()
+                ->push([
+                    'success' => false,
+                    'error-codes' => ['invalid-input-response'],
+                ], 200)
+                ->push([
+                    'success' => true,
+                    'hostname' => 'localhost',
+                    'action' => 'register',
+                ], 200),
+        ]);
+        config()->set('services.turnstile.enabled', true);
+        config()->set('services.turnstile.secret_key', 'test-turnstile-secret-key');
+        config()->set('services.turnstile.allowed_hostnames', ['localhost']);
+
+        $invalidPayload = $this->registrationPayload();
+        $invalid = $this->postJson('/api/v1/auth/register', $invalidPayload)->assertUnprocessable();
+        $this->assertSame('VALIDATION_ERROR', $invalid->json('code'));
+        $this->assertArrayHasKey('turnstile_token', $invalid->json('errors'));
+        $this->assertSame(0, Warung::query()->count());
+
+        $sharedToken = 'one-time-register-token';
+        $firstPayload = $this->registrationPayload();
+        $firstPayload['turnstile_token'] = $sharedToken;
+        $this->postJson('/api/v1/auth/register', $firstPayload)->assertCreated();
+        $this->assertSame(1, Warung::query()->count());
+
+        $secondPayload = $this->registrationPayload();
+        $secondPayload['owner']['username'] = 'pemilik_kedua';
+        $secondPayload['owner']['email'] = 'pemilik2@example.com';
+        $secondPayload['turnstile_token'] = $sharedToken;
+        $reused = $this->postJson('/api/v1/auth/register', $secondPayload)->assertUnprocessable();
+        $this->assertSame('VALIDATION_ERROR', $reused->json('code'));
+        $this->assertArrayHasKey('turnstile_token', $reused->json('errors'));
         $this->assertSame(1, Warung::query()->count());
     }
 
@@ -275,6 +319,7 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
             'telepon' => null,
             'data_consent' => true,
             'data_notice_version' => '2026-10-25.v2',
+            'turnstile_token' => $this->nextTurnstileToken(),
             'owner' => [
                 'nama' => 'Pemilik Baru',
                 'username' => 'pemilik_baru',

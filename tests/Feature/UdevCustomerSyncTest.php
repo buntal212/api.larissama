@@ -10,6 +10,7 @@ use App\Models\Warung;
 use App\Models\WarungCustomerSync;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class UdevCustomerSyncTest extends TestCase
     public function test_registration_requires_consent_and_queues_one_stable_customer_id(): void
     {
         Queue::fake();
+        $this->fakeTurnstileSuccess('localhost', 'register');
         $payload = $this->registrationPayload();
         $withoutConsent = $payload;
         $withoutConsent['data_consent'] = false;
@@ -41,6 +43,7 @@ class UdevCustomerSyncTest extends TestCase
 
         config()->set('services.udev.base_url', 'https://sandbox.udev.example');
         config()->set('services.udev.token', 'test-token');
+        Http::swap(new HttpClientFactory);
         Http::fake([
             'sandbox.udev.example/*' => Http::response([
                 'data' => ['id' => 45, 'external_customer_id' => $sync->external_customer_id],
@@ -69,22 +72,32 @@ class UdevCustomerSyncTest extends TestCase
         config()->set('queue.default', 'database');
         config()->set('services.udev.base_url', 'https://sandbox.udev.example');
         config()->set('services.udev.token', 'test-token');
-        Http::fake(function ($request) {
-            return Http::response([
-                'data' => ['id' => 99, 'external_customer_id' => $request['external_customer_id']],
-            ], 201);
-        });
+        config()->set('services.turnstile.enabled', true);
+        config()->set('services.turnstile.secret_key', 'test-turnstile-secret-key');
+        config()->set('services.turnstile.allowed_hostnames', ['localhost']);
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => 'localhost',
+                'action' => 'register',
+            ], 200),
+            'sandbox.udev.example/*' => function ($request) {
+                return Http::response([
+                    'data' => ['id' => 99, 'external_customer_id' => $request['external_customer_id']],
+                ], 201);
+            },
+        ]);
 
         $this->postJson('/api/v1/auth/register', $this->registrationPayload())->assertCreated();
         $sync = WarungCustomerSync::query()->firstOrFail();
         $this->assertSame('pending', $sync->status);
         $this->assertDatabaseHas('jobs', ['queue' => 'udev-customers']);
-        $this->assertSame(0, Http::recorded()->count());
+        Http::assertNotSent(static fn ($request): bool => str_contains($request->url(), 'sandbox.udev.example'));
 
         Artisan::call('queue:work', ['connection' => 'database', '--once' => true, '--queue' => 'udev-customers']);
         $this->assertSame('synced', $sync->fresh()->status);
         $this->assertDatabaseCount('jobs', 0);
-        Http::assertSentCount(1);
+        Http::assertSent(static fn ($request): bool => str_contains($request->url(), 'sandbox.udev.example'));
     }
 
     public function test_transient_failure_retries_with_same_id(): void
@@ -535,6 +548,7 @@ class UdevCustomerSyncTest extends TestCase
             'telepon' => '081234567890',
             'data_consent' => true,
             'data_notice_version' => '2026-10-25.v2',
+            'turnstile_token' => $this->nextTurnstileToken(),
             'owner' => [
                 'nama' => 'Pemilik Baru',
                 'username' => 'pemilik_baru_udev',
