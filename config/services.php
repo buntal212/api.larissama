@@ -44,4 +44,16 @@ return [
         'catalog_token' => env('LARISSAMA_S2S_TOKEN'),
     ],
 
+    'turnstile' => [
+        'enabled' => filter_var(env('TURNSTILE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+        'verify_url' => env('TURNSTILE_VERIFY_URL', 'https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+        'allowed_hostnames' => array_values(array_filter(array_map(
+            static fn (string $host): string => strtolower(trim($host)),
+            explode(',', (string) env('TURNSTILE_ALLOWED_HOSTNAMES', '')),
+        ))),
+        'timeout' => max(1, (int) env('TURNSTILE_TIMEOUT', 5)),
+        'replay_ttl_seconds' => max(60, (int) env('TURNSTILE_REPLAY_TTL_SECONDS', 360)),
+    ],
+
 ];

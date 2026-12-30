@@ -256,7 +256,12 @@ class ApiEndToEndWorkflowTest extends TestCase
     private function login(string $username, string $password): string
     {
         Auth::forgetGuards();
-        $payload = ['username' => $username, 'password' => $password];
+        $this->fakeTurnstileSuccess();
+        $payload = [
+            'username' => $username,
+            'password' => $password,
+            'turnstile_token' => $this->nextTurnstileToken(),
+        ];
         $this->assertOperationRequestMatchesOpenApi($payload, [], '/auth/login', 'post');
         $response = $this->postJson('/api/v1/auth/login', $payload)->assertOk();
         $this->assertOperationResponseMatchesOpenApi($response, '/auth/login', 'post');

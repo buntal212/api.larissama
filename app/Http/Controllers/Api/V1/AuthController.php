@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\UserResource;
 use App\Http\Resources\Api\V1\WarungResource;
 use App\Http\Responses\ApiErrorResponse;
 use App\Models\User;
+use App\Services\TurnstileVerifier;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,9 +18,25 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthController extends Controller
 {
-    public function login(LoginRequest $request): JsonResponse
+    public function login(LoginRequest $request, TurnstileVerifier $turnstileVerifier): JsonResponse
     {
         $credentials = $request->validated();
+
+        $turnstileResult = $turnstileVerifier->verify(
+            $credentials['turnstile_token'],
+            $request->ip(),
+            'login',
+        );
+
+        if (! $turnstileResult->passed) {
+            return ApiErrorResponse::make(
+                'VALIDATION_ERROR',
+                $turnstileResult->message,
+                422,
+                ['turnstile_token' => [$turnstileResult->message]],
+            );
+        }
+
         $user = User::query()->where('username', $credentials['username'])->first();
 
         if ($user === null || ! Hash::check($credentials['password'], $user->password)) {

@@ -4,6 +4,7 @@ namespace Tests;
 
 use App\Support\TestDatabaseSafety;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Yaml\Yaml;
 use Tests\Support\OpenApiIntegerLiteral;
@@ -12,6 +13,31 @@ abstract class TestCase extends BaseTestCase
 {
     /** @var array<string, mixed>|null */
     protected ?array $openApiDocument = null;
+
+    private int $turnstileTokenSequence = 0;
+
+    protected function fakeTurnstileSuccess(string $hostname = 'localhost', string $action = 'login'): void
+    {
+        config()->set('services.turnstile.enabled', true);
+        config()->set('services.turnstile.secret_key', 'test-turnstile-secret-key');
+        config()->set('services.turnstile.verify_url', 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+        config()->set('services.turnstile.allowed_hostnames', [$hostname]);
+
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => $hostname,
+                'action' => $action,
+            ], 200),
+        ]);
+    }
+
+    protected function nextTurnstileToken(): string
+    {
+        $this->turnstileTokenSequence++;
+
+        return 'test-turnstile-token-'.$this->turnstileTokenSequence.'-'.uniqid('', true);
+    }
 
     protected function setUpTraits()
     {

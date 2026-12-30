@@ -180,6 +180,7 @@ paths:
                 value:
                   username: owner_a
                   password: contoh-password
+                  turnstile_token: contoh-turnstile-token
   /auth/me:
     get:
       operationId: getCurrentUser
@@ -4926,9 +4927,16 @@ components:
         password:
           type: string
           writeOnly: true
+        turnstile_token:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          writeOnly: true
+          description: Token Cloudflare Turnstile dari frontend; diverifikasi ke Cloudflare Siteverify API sebelum autentikasi dan hanya berlaku satu kali.
       required:
         - username
         - password
+        - turnstile_token
     LoginResult:
       type: object
       additionalProperties: false

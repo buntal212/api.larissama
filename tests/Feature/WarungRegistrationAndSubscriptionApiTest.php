@@ -35,9 +35,12 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         $this->assertSame('aktif_trial', $response->json('data.status_pendaftaran'));
         $this->assertSame('aktif', $response->json('data.warung.status_langganan'));
 
+        $this->fakeTurnstileSuccess();
+
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $owner->username,
             'password' => $payload['owner']['password'],
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertOk();
         $this->assertOperationResponseMatchesOpenApi($login, '/auth/login', 'post');
         $this->assertSame(1, $owner->tokens()->count());
@@ -149,9 +152,12 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         $this->assertOperationResponseMatchesOpenApi($detail, '/admin/warungs/{id}', 'get');
         $this->assertSame('kedaluwarsa', $detail->json('data.status_langganan'));
 
+        $this->fakeTurnstileSuccess();
+
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $owner->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertOk();
         $this->assertOperationResponseMatchesOpenApi($login, '/auth/login', 'post');
         $this->assertSame('kedaluwarsa', $login->json('data.warung.status_langganan'));
@@ -190,10 +196,13 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         ]);
         $owner = User::factory()->create(['warung_id' => $warung->id, 'role' => 'owner']);
 
+        $this->fakeTurnstileSuccess();
+
         $this->travelTo(CarbonImmutable::parse('2026-11-05T17:00:00Z'));
         $dayThirty = $this->postJson('/api/v1/auth/login', [
             'username' => $owner->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertOk();
         $ownerToken = $dayThirty->json('data.access_token');
 
@@ -201,6 +210,7 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         $dayThirtyOneLogin = $this->postJson('/api/v1/auth/login', [
             'username' => $owner->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertForbidden();
         $this->assertSame('SUBSCRIPTION_GRACE_EXPIRED', $dayThirtyOneLogin->json('code'));
         $this->assertOperationResponseMatchesOpenApi($dayThirtyOneLogin, '/auth/login', 'post');
@@ -220,9 +230,12 @@ class WarungRegistrationAndSubscriptionApiTest extends TestCase
         ]);
         $manager = User::factory()->create(['warung_id' => $warung->id, 'role' => 'manager']);
 
+        $this->fakeTurnstileSuccess();
+
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $manager->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertForbidden();
 
         $this->assertSame('SUBSCRIPTION_PAYMENT_REQUIRED', $login->json('code'));

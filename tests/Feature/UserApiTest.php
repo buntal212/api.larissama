@@ -208,7 +208,13 @@ class UserApiTest extends TestCase
             'email' => 'kasir123@example.com',
         ]);
 
-        $uppercaseLoginPayload = ['username' => 'Kasir123', 'password' => 'lowercase-test-password'];
+        $this->fakeTurnstileSuccess();
+
+        $uppercaseLoginPayload = [
+            'username' => 'Kasir123',
+            'password' => 'lowercase-test-password',
+            'turnstile_token' => $this->nextTurnstileToken(),
+        ];
         $this->assertOperationRequestDoesNotMatchOpenApi($uppercaseLoginPayload, '/auth/login', 'post');
         $uppercaseLogin = $this->postJson('/api/v1/auth/login', $uppercaseLoginPayload)->assertUnprocessable();
         $this->assertOperationResponseMatchesOpenApi($uppercaseLogin, '/auth/login', 'post');
@@ -218,6 +224,7 @@ class UserApiTest extends TestCase
         $lowercaseLogin = $this->postJson('/api/v1/auth/login', [
             'username' => 'kasir123',
             'password' => 'lowercase-test-password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertOk();
         $this->assertOperationResponseMatchesOpenApi($lowercaseLogin, '/auth/login', 'post');
     }

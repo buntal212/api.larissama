@@ -8,6 +8,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
 use Monolog\Handler\TestHandler;
@@ -17,6 +18,13 @@ use Tests\TestCase;
 class AuthApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->fakeTurnstileSuccess();
+    }
 
     public function test_login_and_me_return_the_current_identity_without_secrets(): void
     {
@@ -37,6 +45,7 @@ class AuthApiTest extends TestCase
         $loginRequest = [
             'username' => $user->username,
             'password' => $password,
+            'turnstile_token' => $this->nextTurnstileToken(),
         ];
         $this->assertOperationRequestMatchesOpenApi($loginRequest, [], '/auth/login', 'post');
         $login = $this->postJson('/api/v1/auth/login', $loginRequest)->assertOk();
@@ -103,6 +112,7 @@ class AuthApiTest extends TestCase
         $loginRequest = [
             'username' => $user->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ];
         $this->assertOperationRequestMatchesOpenApi($loginRequest, [], '/auth/login', 'post');
         $login = $this->postJson('/api/v1/auth/login', $loginRequest)->assertOk();
@@ -136,10 +146,12 @@ class AuthApiTest extends TestCase
         $wrongPasswordRequest = [
             'username' => $user->username,
             'password' => 'wrong-auth-secret',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ];
         $unknownUsernameRequest = [
             'username' => 'unknown-auth-user',
             'password' => 'wrong-auth-secret',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ];
         $this->assertOperationRequestMatchesOpenApi($wrongPasswordRequest, [], '/auth/login', 'post');
         $this->assertOperationRequestMatchesOpenApi($unknownUsernameRequest, [], '/auth/login', 'post');
@@ -166,6 +178,7 @@ class AuthApiTest extends TestCase
         $this->assertD13ErrorEnvelope($response, 'VALIDATION_ERROR');
         $this->assertArrayHasKey('username', $response->json('errors'));
         $this->assertArrayHasKey('password', $response->json('errors'));
+        $this->assertArrayHasKey('turnstile_token', $response->json('errors'));
         $this->assertSame(0, User::query()->count());
     }
 
@@ -178,6 +191,7 @@ class AuthApiTest extends TestCase
         $payload = [
             'username' => $user->username,
             'password' => 'valid-login-secret',
+            'turnstile_token' => $this->nextTurnstileToken(),
             'warung_id' => '999999999',
         ];
 
@@ -217,6 +231,7 @@ class AuthApiTest extends TestCase
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $user->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertForbidden();
         $me = $this->withToken($token)->getJson('/api/v1/auth/me')->assertForbidden();
         $protectedResource = $this->withToken($token)->getJson('/api/v1/warung')->assertForbidden();
@@ -254,6 +269,7 @@ class AuthApiTest extends TestCase
         $loginRequest = [
             'username' => $user->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ];
         $this->assertOperationRequestMatchesOpenApi($loginRequest, [], '/auth/login', 'post');
 
@@ -312,6 +328,7 @@ class AuthApiTest extends TestCase
         $response = $this->postJson('/api/v1/auth/login', [
             'username' => $user->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ]);
 
         if ($expectedAllowed) {
@@ -334,6 +351,7 @@ class AuthApiTest extends TestCase
         $login = $this->postJson('/api/v1/auth/login', [
             'username' => $user->username,
             'password' => 'password',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertOk();
         $this->assertOperationResponseMatchesOpenApi($login, '/auth/login', 'post');
         $token = $login->json('data.access_token');
@@ -386,6 +404,7 @@ class AuthApiTest extends TestCase
             $response = $this->postJson('/api/v1/auth/login', [
                 'username' => $username,
                 'password' => 'invalid-rate-limit-secret',
+                'turnstile_token' => $this->nextTurnstileToken(),
             ])->assertUnauthorized();
 
             $this->assertOperationResponseMatchesOpenApi($response, '/auth/login', 'post');
@@ -395,6 +414,7 @@ class AuthApiTest extends TestCase
         $limited = $this->postJson('/api/v1/auth/login', [
             'username' => $username,
             'password' => 'invalid-rate-limit-secret',
+            'turnstile_token' => $this->nextTurnstileToken(),
         ])->assertTooManyRequests();
 
         $this->assertOperationResponseMatchesOpenApi($limited, '/auth/login', 'post');
@@ -405,11 +425,75 @@ class AuthApiTest extends TestCase
             ->postJson('/api/v1/auth/login', [
                 'username' => $username,
                 'password' => 'invalid-rate-limit-secret',
+                'turnstile_token' => $this->nextTurnstileToken(),
             ])
             ->assertUnauthorized();
 
         $this->assertOperationResponseMatchesOpenApi($otherIp, '/auth/login', 'post');
         $this->assertD13ErrorEnvelope($otherIp, 'UNAUTHENTICATED');
+    }
+
+    public function test_login_rejects_invalid_expired_hostname_mismatched_and_reused_turnstile_tokens_before_authentication(): void
+    {
+        $user = User::factory()->create([
+            'username' => 'turnstile-user',
+            'password' => 'correct-password',
+        ]);
+
+        // 1. Invalid token from Cloudflare -> 422 before authentication (even with valid credentials)
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => false,
+                'error-codes' => ['invalid-input-response'],
+            ], 200),
+        ]);
+
+        $invalid = $this->postJson('/api/v1/auth/login', [
+            'username' => $user->username,
+            'password' => 'correct-password',
+            'turnstile_token' => 'invalid-token-value',
+        ])->assertUnprocessable();
+        $this->assertD13ErrorEnvelope($invalid, 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('turnstile_token', $invalid->json('errors'));
+        $this->assertSame(0, $user->tokens()->count());
+
+        // 2. Hostname mismatch -> 422
+        Http::fake([
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => 'unauthorized-domain.example',
+                'action' => 'login',
+            ], 200),
+        ]);
+
+        $wrongHost = $this->postJson('/api/v1/auth/login', [
+            'username' => $user->username,
+            'password' => 'correct-password',
+            'turnstile_token' => 'wrong-host-token-value',
+        ])->assertUnprocessable();
+        $this->assertD13ErrorEnvelope($wrongHost, 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('turnstile_token', $wrongHost->json('errors'));
+        $this->assertSame(0, $user->tokens()->count());
+
+        // 3. Reused token -> first succeeds, second rejected with 422
+        $this->fakeTurnstileSuccess('localhost', 'login');
+        $reusedToken = 'one-time-login-token-value';
+
+        $this->postJson('/api/v1/auth/login', [
+            'username' => $user->username,
+            'password' => 'correct-password',
+            'turnstile_token' => $reusedToken,
+        ])->assertOk();
+        $this->assertSame(1, $user->tokens()->count());
+
+        $reused = $this->postJson('/api/v1/auth/login', [
+            'username' => $user->username,
+            'password' => 'correct-password',
+            'turnstile_token' => $reusedToken,
+        ])->assertUnprocessable();
+        $this->assertD13ErrorEnvelope($reused, 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('turnstile_token', $reused->json('errors'));
+        $this->assertSame(1, $user->tokens()->count());
     }
 
     /**
