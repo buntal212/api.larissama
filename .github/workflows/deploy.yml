@@ -305,6 +305,8 @@ jobs:
             --exclude='/.deploy/**'
             --exclude='/.well-known'
             --exclude='/.well-known/**'
+            --exclude='/public/.well-known'
+            --exclude='/public/.well-known/**'
             --exclude='/.user.ini'
             --exclude='/public/.user.ini'
             --exclude='/.git'
