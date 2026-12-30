@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Warung;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -440,14 +441,31 @@ class AuthApiTest extends TestCase
             'password' => 'correct-password',
         ]);
 
-        // 1. Invalid token from Cloudflare -> 422 before authentication (even with valid credentials)
+        // Reset stub Http::fake() dari setUp() agar sequence per-kasus tidak tertimpa stub pertama.
+        Http::swap(new HttpClientFactory);
         Http::fake([
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
-                'success' => false,
-                'error-codes' => ['invalid-input-response'],
-            ], 200),
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::sequence()
+                ->push([
+                    'success' => false,
+                    'error-codes' => ['invalid-input-response'],
+                ], 200)
+                ->push([
+                    'success' => false,
+                    'error-codes' => ['timeout-or-duplicate'],
+                ], 200)
+                ->push([
+                    'success' => true,
+                    'hostname' => 'unauthorized-domain.example',
+                    'action' => 'login',
+                ], 200)
+                ->push([
+                    'success' => true,
+                    'hostname' => 'localhost',
+                    'action' => 'login',
+                ], 200),
         ]);
 
+        // 1. Invalid token from Cloudflare -> 422 before authentication (even with valid credentials)
         $invalid = $this->postJson('/api/v1/auth/login', [
             'username' => $user->username,
             'password' => 'correct-password',
@@ -457,15 +475,17 @@ class AuthApiTest extends TestCase
         $this->assertArrayHasKey('turnstile_token', $invalid->json('errors'));
         $this->assertSame(0, $user->tokens()->count());
 
-        // 2. Hostname mismatch -> 422
-        Http::fake([
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
-                'success' => true,
-                'hostname' => 'unauthorized-domain.example',
-                'action' => 'login',
-            ], 200),
-        ]);
+        // 2. Expired token from Cloudflare -> 422
+        $expired = $this->postJson('/api/v1/auth/login', [
+            'username' => $user->username,
+            'password' => 'correct-password',
+            'turnstile_token' => 'expired-token-value',
+        ])->assertUnprocessable();
+        $this->assertD13ErrorEnvelope($expired, 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('turnstile_token', $expired->json('errors'));
+        $this->assertSame(0, $user->tokens()->count());
 
+        // 3. Hostname mismatch -> 422
         $wrongHost = $this->postJson('/api/v1/auth/login', [
             'username' => $user->username,
             'password' => 'correct-password',
@@ -475,8 +495,7 @@ class AuthApiTest extends TestCase
         $this->assertArrayHasKey('turnstile_token', $wrongHost->json('errors'));
         $this->assertSame(0, $user->tokens()->count());
 
-        // 3. Reused token -> first succeeds, second rejected with 422
-        $this->fakeTurnstileSuccess('localhost', 'login');
+        // 4. Reused token -> first succeeds, second rejected with 422
         $reusedToken = 'one-time-login-token-value';
 
         $this->postJson('/api/v1/auth/login', [
