@@ -898,6 +898,9 @@ jobs:
           verify_storage_integrity "$APP_DIR" || fail "Integritas storage pra-aktivasi gagal!"
 
           rsync "${RSYNC_FLAGS[@]}" --delete "${EXCLUDES[@]}" "$STAGING_DIR/" "$APP_DIR/"
+
+          # Pastikan seluruh file kode yang dimiliki runner dapat dibaca oleh PHP-FPM/cron (user www).
+          chmod -R a+rX "$APP_DIR/app" "$APP_DIR/config" "$APP_DIR/routes" "$APP_DIR/database" "$APP_DIR/resources" "$APP_DIR/vendor" "$APP_DIR/public" 2>/dev/null || true
           
           # Verifikasi integritas storage segera pasca-aktivasi rsync
           verify_storage_integrity "$APP_DIR" || fail "Integritas storage pasca-aktivasi rsync terkompromi!"
